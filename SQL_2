@@ -1,0 +1,68 @@
+
+USE University;
+
+IF OBJECT_ID('dbo.Student', 'U') IS NOT NULL DROP TABLE dbo.Student;
+IF OBJECT_ID('dbo.Room', 'U') IS NOT NULL DROP TABLE dbo.Room;
+IF OBJECT_ID('dbo.Dormitory', 'U') IS NOT NULL DROP TABLE dbo.Dormitory;
+IF OBJECT_ID('dbo.[Group]', 'U') IS NOT NULL DROP TABLE dbo.[Group];
+IF OBJECT_ID('dbo.Faculty', 'U') IS NOT NULL DROP TABLE dbo.Faculty;
+
+CREATE TABLE Faculty (
+    faculty_id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    faculty_name VARCHAR(50) NOT NULL UNIQUE CONSTRAINT faculty_name_format CHECK (faculty_name LIKE '[А-Яа-я]%'),
+    dean_phone CHAR(12) CONSTRAINT dean_phone_format CHECK (dean_phone LIKE '([0-9][0-9][0-9])[0-9][0-9][0-9][0-9][0-9][0-9][0-9]') DEFAULT '(000)0000000',
+    dean_name VARCHAR(50) NOT NULL CONSTRAINT dean_name_format CHECK (dean_name LIKE '[А-Яа-я]% [А-Яа-я]%')
+);
+
+CREATE TABLE [Group] (
+    group_id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    group_code VARCHAR(10) NOT NULL UNIQUE CONSTRAINT group_code_format CHECK (group_code LIKE '[А-Я0-9]%'),
+    faculty_id INT NOT NULL FOREIGN KEY REFERENCES Faculty(faculty_id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE Dormitory (
+    dormitory_id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    dorm_number INT NOT NULL UNIQUE CHECK (dorm_number > 0),
+    address VARCHAR(100) NOT NULL DEFAULT 'Невідома адреса',
+    phone CHAR(12) CONSTRAINT dorm_phone_format CHECK (phone LIKE '([0-9][0-9][0-9])[0-9][0-9][0-9][0-9][0-9][0-9][0-9]'),
+    commandant_name VARCHAR(50) NOT NULL CONSTRAINT commandant_format CHECK (commandant_name LIKE '[А-Яа-я]% [А-Яа-я]%')
+);
+
+CREATE TABLE Room (
+    room_id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    room_number INT NOT NULL CHECK (room_number > 0),
+    dormitory_id INT NOT NULL,
+    capacity INT NOT NULL CHECK (capacity > 0) DEFAULT 4,
+    occupied_places INT NOT NULL DEFAULT 0,
+    CONSTRAINT CHK_OccupiedPlaces CHECK (occupied_places >= 0 AND occupied_places <= capacity)
+);
+ALTER TABLE Room ADD CONSTRAINT FK_Room_Dormitory FOREIGN KEY (dormitory_id) REFERENCES Dormitory(dormitory_id) ON DELETE CASCADE ON UPDATE CASCADE;
+CREATE TABLE Student (
+    student_id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    full_name VARCHAR(50) NOT NULL CONSTRAINT full_name_format CHECK (full_name LIKE '[А-Яа-я]% [А-Яа-я]%'),
+    date_of_birth DATE NOT NULL CHECK (date_of_birth < GETDATE()),
+    home_address VARCHAR(100) NOT NULL DEFAULT 'Невідома адреса',
+    group_id INT NOT NULL FOREIGN KEY REFERENCES [Group](group_id) ON DELETE NO ACTION ON UPDATE CASCADE,
+    room_id INT NULL FOREIGN KEY REFERENCES Room(room_id) ON DELETE SET NULL ON UPDATE CASCADE  
+);
+
+INSERT INTO Faculty (faculty_name, dean_phone, dean_name) VALUES 
+('Факультет Інформатики', '(044)1234567', 'Іванов Іван Іванович'),
+('Факультет Економіки', '(044)7654321', 'Петренко Петро Петрович'),
+('Факультет Філології', '(044)9876543', 'Сидоренко Сидір Сидорович');
+
+INSERT INTO [Group] (group_code, faculty_id) VALUES 
+('ІП-11', 1), ('ЕК-21', 2), ('ФЛ-31', 3);
+
+INSERT INTO Dormitory (dorm_number, address, phone, commandant_name) VALUES 
+(1, 'вул. Університетська, 1', '(044)1112233', 'Коваленко Катерина Іванівна'),
+(2, 'вул. Студентська, 2', '(044)4445566', 'Бондаренко Борис Борисович'),
+(3, 'вул. Гуртожитська, 3', '(044)7778899', 'Лисенко Людмила Петрівна');
+
+INSERT INTO Room (room_number, dormitory_id, capacity, occupied_places) VALUES 
+(101, 1, 4, 2), (202, 2, 3, 1), (303, 3, 4, 3);
+
+INSERT INTO Student (full_name, date_of_birth, home_address, group_id, room_id) VALUES 
+('Ковальчук Анна Сергіївна', '2000-05-15', 'м. Київ, вул. Хрещатик, 10', 1, 1),
+('Морозов Олег Васильович', '1999-08-20', 'м. Львів, вул. Шевченка, 5', 2, 2),
+('Шевченко Тарас Григорович', '2001-03-10', 'м. Одеса, вул. Дерибасівська, 15', 3, 3);
